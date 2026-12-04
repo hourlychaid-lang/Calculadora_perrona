@@ -1,0 +1,34 @@
+name: Generar IPA
+
+on:
+  push:
+    branches: [version-ios]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter pub get
+
+      - run: flutter build ios --release --no-codesign
+
+      - name: Empaquetar IPA
+        run: |
+          cd build/ios/iphoneos
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry Calculadora.ipa Payload
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Calculadora-IPA
+          path: build/ios/iphoneos/Calculadora.ipa
+          if-no-files-found: error
